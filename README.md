@@ -1,0 +1,144 @@
+# LLMOps: Gateway Híbrido, Observabilidade, RAG, Agentes e Evals
+
+<p align="right">Pablo Gomes de Miranda</p>
+
+## Resumo
+
+Laboratório prático de LLMOps e AI Engineering em hardware enxuto, combinando nó de controle 24/7 (`mimir`: i3-1215U, 15 GiB RAM + zram, NVMe 238,5 GiB, Debian 13) e nó de inferência sob demanda (`grimnir`: RTX 5060 Ti 16 GB servindo Ollama via Tailscale). O projeto mantém ciclo de vida desacoplado de `~/projects/pessoal/dataops` e `~/projects/pessoal/mlops`, reutilizando apenas `PostgreSQL`, `pgsty/silo` e `Redis` via rede externa `lakehouse-net`, sem Kubernetes nem clusters JVM pesados.
+
+## Arquitetura e Workflow
+
+```mermaid
+flowchart TB
+    client["Cliente / Aplicacao / CLI"]
+
+    subgraph mimir["mimir (Controle 24/7)"]
+        subgraph llmops_net["Rede llmops-net"]
+            litellm["LiteLLM Proxy (:4000) - chaves virtuais, budget e roteamento"]
+            lf_web["Langfuse Web (:3000) - UI, OTLP e prompts"]
+            lf_worker["Langfuse Worker (:3030) - ingestao assincrona"]
+            ch[("ClickHouse (low_footprint) - traces OLAP")]
+            qdrant[("Qdrant - RAG hibrido e cache (Fase 3)")]
+            agent["Agente FastAPI + Guardrails (Fase 4)"]
+            evals["Promptfoo - evals e red-team (Fase 5)"]
+        end
+
+        subgraph lakehouse_net["Rede externa lakehouse-net (dataops / mlops)"]
+            pg[("PostgreSQL 17 - bancos litellm e langfuse")]
+            silo[("Pigsty Silo S3 - bucket llmops")]
+            redis[("Redis 7.4 - DB 1 BullMQ")]
+            iceberg[("Iceberg / DuckDB read-only (dataops)")]
+        end
+    end
+
+    subgraph grimnir["grimnir (GPU sob demanda via Tailscale)"]
+        ollama["Ollama (:11434) - qwen2.5:14b"]
+    end
+
+    openrouter["OpenRouter (API externa) - fallback em cascata"]
+
+    client -->|"OpenAI API + Virtual Key"| litellm
+    client -.->|"HTTP (Fase 4)"| agent
+    agent -.->|"busca / cache"| qdrant
+    agent -.->|"SELECT read-only"| iceberg
+    agent -.->|"prompts"| lf_web
+    agent -.->|"chat / tools"| litellm
+
+    litellm -->|"chat-primary (Tailscale)"| ollama
+    litellm -->|"fallback automatico"| openrouter
+    litellm -->|"chaves e budgets"| pg
+    litellm -->|"OTLP (langfuse_otel)"| lf_web
+
+    lf_web -->|"metadados e prompts"| pg
+    lf_web -->|"eventos S3"| silo
+    lf_web -->|"fila BullMQ"| redis
+    lf_worker -->|"consome fila"| redis
+    lf_worker -->|"le eventos"| silo
+    lf_worker -->|"persiste traces"| ch
+    lf_web -->|"consultas"| ch
+
+    evals -.->|"golden datasets (traces)"| lf_web
+    evals -.->|"testes e red-team"| litellm
+```
+
+Legenda: setas contínuas representam o fluxo ativo desde a Fase 1; setas tracejadas representam as extensões planejadas das Fases 3 a 5.
+
+## Stack
+
+| Camada | Ferramenta |
+| :--- | :--- |
+| Infraestrutura compartilhada (`dataops` / `mlops`) | PostgreSQL 17 (`litellm` / `langfuse`), Pigsty Silo (bucket `llmops`), Redis 7.4 (DB `1`) |
+| Gateway LLM híbrido | LiteLLM Proxy (chaves virtuais, budgets, roteamento `grimnir` -> fallback externo) |
+| Observabilidade e gestão de prompts | Langfuse v3 (`langfuse-web`, `langfuse-worker`, ClickHouse enxuto) |
+| Inferência local sob demanda | Ollama no `grimnir` via Tailscale |
+| Busca híbrida e cache semântico (Fase 3) | Qdrant (denso + esparso BM25) |
+| Aplicação e agente (Fase 4) | Python + FastAPI + Pydantic + DuckDB read-only (Iceberg do `dataops`) |
+| Evals e red-teaming (Fase 5) | Promptfoo (CLI sob demanda / `systemd timer`, zero RAM residente) |
+| Ambiente Python e automação | `uv` (Python 3.12) e `Makefile` |
+
+## Livros Âncoras
+
+- **Principal:** [*AI Engineering: Building Applications with Foundation Models* (O'Reilly, 2025)](docs/leituras/ai-engineering.md)
+- **Principal (Evals):** [*Evals for AI Engineers* (O'Reilly, 2026)](docs/leituras/evals-for-ai-engineers.md)
+- **Apoio:** [*Machine Learning Platform Engineering* (Manning, 2026 — Caps. 12 e 13)](docs/leituras/machine-learning-platform-engineering.md)
+- **Apoio:** [*Building Machine Learning Systems with a Feature Store* (O'Reilly, 2025 — Caps. 12 a 14)](docs/leituras/building-ml-systems-with-a-feature-store.md)
+
+## Fases do Laboratório
+
+| Fase | Status | Resumo |
+| :--- | :--- | :--- |
+| [Fase 1 — Gateway Híbrido (`mimir` + `grimnir`)](docs/fases/fase-01-gateway-hibrido/README.md) | Concluída | LiteLLM Proxy + base do Langfuse v3 (`web`, `worker`, ClickHouse enxuto), bancos `litellm`/`langfuse`, bucket `llmops`, chaves virtuais, budget e fallback `grimnir` -> API externa. |
+| Fase 2 — Observabilidade e Gestão de Prompts | Planejada | Validação de traces ponta a ponta (LiteLLM -> Langfuse via OTLP), versionamento de prompts no Langfuse e retenção/TTL no ClickHouse. |
+| Fase 3 — RAG Híbrido e Cache Semântico | Planejada | Serviço Qdrant no Compose, ingestão híbrida (denso + BM25 + metadados) e cache semântico com medição de hit rate e economia de tokens. |
+| Fase 4 — Agente com Tool Calling e Guardrails | Planejada | Agente e API FastAPI com Pydantic, retries, limite de passos, consulta no Qdrant e leitura DuckDB read-only no Iceberg do `dataops`. |
+| Fase 5 — Evals Contínuos e Red-Teaming | Planejada | Golden datasets a partir dos traces, suíte Promptfoo (asserts determinísticos + LLM-as-a-judge), red-teaming e agendamento opcional. |
+
+## Operação do Laboratório
+
+### 1. Subir núcleo compartilhado e provisionar bancos
+```bash
+make up-core
+make init-db
+```
+
+### 2. Subir e validar a stack do `llmops`
+```bash
+make up
+make ps
+make stats
+make check-gateway
+make check-grimnir
+```
+
+### 3. Encerrar preservando dados
+```bash
+make down
+```
+
+### 4. Remoção total (opcional — apaga dados e volumes locais do `llmops`)
+```bash
+docker compose down -v
+```
+
+## Estrutura do Repositório
+
+```text
+llmops/
+├── AGENTS.md
+├── README.md
+├── Makefile
+├── docker-compose.yml
+├── .env.example
+├── .python-version
+├── pyproject.toml
+├── config/
+│   ├── litellm_config.yaml
+│   └── clickhouse/
+│       └── low_footprint.xml
+├── infra/
+│   ├── postgres/init.sh
+│   └── silo/init.sh
+└── docs/
+    ├── leituras/
+    └── fases/
+```

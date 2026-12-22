@@ -1,0 +1,42 @@
+model_list:
+  # Modelo primario servido localmente no grimnir via Ollama (Tailscale)
+  - model_name: chat-primary
+    litellm_params:
+      model: ollama_chat/qwen2.5:14b
+      api_base: os.environ/GRIMNIR_OLLAMA_BASE_URL
+      timeout: 45
+
+  # Fallback primario em API externa quando o grimnir estiver desligado ou indisponivel
+  - model_name: chat-fallback
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3.5-super-vl:free
+      api_key: os.environ/EXTERNAL_LLM_API_KEY
+      timeout: 30
+
+  # Fallback secundario (acionado se o fallback primario sofrer rate limit ou indisponibilidade)
+  - model_name: chat-fallback-secondary
+    litellm_params:
+      model: openrouter/google/gemma-4-26b-a4b-it:free
+      api_key: os.environ/EXTERNAL_LLM_API_KEY
+      timeout: 30
+
+router_settings:
+  routing_strategy: simple-shuffle
+  timeout: 45
+  num_retries: 0
+  allowed_fails: 1
+  cooldown_time: 120
+  fallbacks:
+    - chat-primary:
+        - chat-fallback
+        - chat-fallback-secondary
+
+litellm_settings:
+  drop_params: true
+  set_verbose: false
+  callbacks:
+    - langfuse_otel
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

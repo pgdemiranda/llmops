@@ -1,0 +1,35 @@
+.PHONY: init-db up-core up down logs ps stats check-gateway check-grimnir
+
+DATAOPS_DIR ?= ../dataops
+MLOPS_DIR ?= ../mlops
+BIND_ADDR ?= 127.0.0.1
+LITELLM_PORT ?= 4000
+
+init-db:
+	./infra/postgres/init.sh
+
+up-core:
+	cd $(DATAOPS_DIR) && docker compose up -d postgres silo silo-init
+	cd $(MLOPS_DIR) && docker compose up -d redis
+	docker exec mlops-redis redis-cli CONFIG SET maxmemory-policy noeviction >/dev/null
+
+up:
+	docker compose up -d
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f --tail=100
+
+ps:
+	docker compose ps -a
+
+stats:
+	docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}"
+
+check-gateway:
+	curl -sf http://$(BIND_ADDR):$(LITELLM_PORT)/health/readiness && echo ""
+
+check-grimnir:
+	@bash -lc 'set -a && . ./.env && set +a && curl -sf --max-time 5 "http://$${GRIMNIR_TAILSCALE_IP}:11434/api/tags" && echo ""'

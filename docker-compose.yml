@@ -1,0 +1,218 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-langfuse-common-env: &langfuse-common-env
+  DATABASE_URL: postgresql://${LANGFUSE_DB_USER:-langfuse}:${LANGFUSE_DB_PASSWORD}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${LANGFUSE_DB_NAME:-langfuse}?connection_limit=5
+  SALT: ${LANGFUSE_SALT}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY}
+  TELEMETRY_ENABLED: "false"
+  LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: ${CLICKHOUSE_USER:-clickhouse}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_CONNECTION_STRING: redis://${REDIS_HOST:-redis}:${REDIS_PORT:-6379}/${REDIS_DB_INDEX:-1}
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: ${S3_BUCKET:-llmops}
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: ${S3_REGION:-us-east-1}
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${SILO_ROOT_USER:-siloadmin}
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${SILO_ROOT_PASSWORD}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: ${S3_ENDPOINT:-http://silo:9000}
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: ${S3_BUCKET:-llmops}
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: ${S3_REGION:-us-east-1}
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: ${SILO_ROOT_USER:-siloadmin}
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${SILO_ROOT_PASSWORD}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: ${S3_ENDPOINT:-http://silo:9000}
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  LANGFUSE_S3_BATCH_EXPORT_ENABLED: "false"
+  LANGFUSE_S3_BATCH_EXPORT_BUCKET: ${S3_BUCKET:-llmops}
+  LANGFUSE_S3_BATCH_EXPORT_REGION: ${S3_REGION:-us-east-1}
+  LANGFUSE_S3_BATCH_EXPORT_ACCESS_KEY_ID: ${SILO_ROOT_USER:-siloadmin}
+  LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY: ${SILO_ROOT_PASSWORD}
+  LANGFUSE_S3_BATCH_EXPORT_ENDPOINT: ${S3_ENDPOINT:-http://silo:9000}
+  LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_BATCH_EXPORT_PREFIX: exports/
+
+services:
+  silo-init:
+    image: ${SILO_MC_IMAGE:-pgsty/mc:latest}
+    container_name: llmops-silo-init
+    restart: "no"
+    environment:
+      SILO_ROOT_USER: ${SILO_ROOT_USER:-siloadmin}
+      SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
+      S3_BUCKET: ${S3_BUCKET:-llmops}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://silo:9000}
+    entrypoint: ["/bin/sh", "/init.sh"]
+    volumes:
+      - ./infra/silo/init.sh:/init.sh:ro
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    networks:
+      - lakehouse
+
+  clickhouse:
+    image: ${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:24.3.18.7}
+    container_name: llmops-clickhouse
+    restart: unless-stopped
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - clickhouse_logs:/var/log/clickhouse-server
+      - ./config/clickhouse/low_footprint.xml:/etc/clickhouse-server/config.d/low_footprint.xml:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    networks:
+      - llmops
+
+  langfuse-web:
+    image: ${LANGFUSE_IMAGE:-langfuse/langfuse:3.227.1}
+    container_name: llmops-langfuse-web
+    restart: unless-stopped
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      silo-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *langfuse-common-env
+      HOSTNAME: "0.0.0.0"
+      NODE_OPTIONS: --max-old-space-size=896
+      NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-http://127.0.0.1:3000}
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET}
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-llmops-org}
+      LANGFUSE_INIT_ORG_NAME: ${LANGFUSE_INIT_ORG_NAME:-LLMOps Lab}
+      LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-llmops-project}
+      LANGFUSE_INIT_PROJECT_NAME: ${LANGFUSE_INIT_PROJECT_NAME:-llmops}
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL}
+      LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-Admin}
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${LANGFUSE_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/public/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1280M
+    networks:
+      - llmops
+      - lakehouse
+
+  langfuse-worker:
+    image: ${LANGFUSE_WORKER_IMAGE:-langfuse/langfuse-worker:3.227.1}
+    container_name: llmops-langfuse-worker
+    restart: unless-stopped
+    depends_on:
+      langfuse-web:
+        condition: service_healthy
+    environment:
+      <<: *langfuse-common-env
+      HOSTNAME: "0.0.0.0"
+      NODE_OPTIONS: --max-old-space-size=768
+      PORT: "3030"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3030/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    networks:
+      - llmops
+      - lakehouse
+
+  litellm:
+    image: ${LITELLM_IMAGE:-docker.litellm.ai/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3}
+    container_name: llmops-litellm
+    restart: unless-stopped
+    depends_on:
+      langfuse-web:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${LITELLM_DB_USER:-litellm}:${LITELLM_DB_PASSWORD}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${LITELLM_DB_NAME:-litellm}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY}
+      STORE_MODEL_IN_DB: "False"
+      GRIMNIR_OLLAMA_BASE_URL: http://${GRIMNIR_TAILSCALE_IP}:11434
+      EXTERNAL_LLM_API_KEY: ${EXTERNAL_LLM_API_KEY}
+      LANGFUSE_OTEL_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      LITELLM_OTEL_V2: "true"
+      LITELLM_OTEL_LANGFUSE_SPAN_SCOPE: llm_only
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    command:
+      - --config
+      - /app/config.yaml
+      - --port
+      - "4000"
+      - --num_workers
+      - "1"
+    volumes:
+      - ./config/litellm_config.yaml:/app/config.yaml:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${LITELLM_PORT:-4000}:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    networks:
+      - llmops
+      - lakehouse
+
+volumes:
+  clickhouse_data:
+  clickhouse_logs:
+
+networks:
+  llmops:
+    name: llmops-net
+  lakehouse:
+    external: true
+    name: lakehouse-net
