@@ -78,6 +78,8 @@ Legenda: setas contínuas representam o fluxo ativo desde a Fase 1; setas tracej
 
 ## Livros Âncoras
 
+Ver [guia consolidado sem sobreposição entre os 4 livros](docs/leituras/README.md):
+
 - **Principal:** [*AI Engineering: Building Applications with Foundation Models* (O'Reilly, 2025)](docs/leituras/ai-engineering.md)
 - **Principal (Evals):** [*Evals for AI Engineers* (O'Reilly, 2026)](docs/leituras/evals-for-ai-engineers.md)
 - **Apoio:** [*Machine Learning Platform Engineering* (Manning, 2026 — Caps. 12 e 13)](docs/leituras/machine-learning-platform-engineering.md)
