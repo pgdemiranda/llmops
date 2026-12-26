@@ -19,13 +19,14 @@
 | Lido | Capítulo / Seção | Páginas | Fase | Prioridade | Aplicação prática no `llmops` |
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | [ ] | **Cap. 2** — *Structured Outputs* | 99–104 | 4 | Obrigatória | Saída estruturada com Pydantic e tool calling confiável em `src/app/agent.py`. |
-| [ ] | **Cap. 4** — *Cost and Latency* e *Model Selection (Workflow, Build vs. Buy)* | 177–190 | 1 | Obrigatória | Regras de roteamento entre Ollama (`grimnir`) e fallback externo no LiteLLM. |
+| [x] | **Cap. 4** — *Cost and Latency* e *Model Selection (Workflow, Build vs. Buy)* | 177–190 | 1 | Obrigatória | Regras de roteamento entre Ollama (`grimnir`) e fallback externo no LiteLLM. |
 | [ ] | **Cap. 5** — *System/User Prompt, Context Length, Best Practices e Organize/Version Prompts* | 215–234 | 2 | Obrigatória | Organização e versionamento de prompts fora do código no Langfuse v3. |
 | [ ] | **Cap. 5** — *Defensive Prompt Engineering* | 235–251 | 4 e 5 | Obrigatória (máxima) | Principal base para `evals/redteam.yaml` (jailbreaking, prompt injection, extração de instruções e defesas). |
 | [ ] | **Cap. 6** — *RAG* (inteiro) | 253–274 | 3 | Obrigatória | Fundamento de `src/ingestion/index_docs.py` no Qdrant (chunking, busca híbrida densa + BM25, otimização e metadados). |
 | [ ] | **Cap. 6** — *Agents (Overview, Tools, Planning, Memory)* | 275–297; 300–304 | 4 | Obrigatória | Arquitetura de `src/app/agent.py`: loop controlado, ferramentas (Qdrant + DuckDB/Iceberg) e memória. |
-| [ ] | **Cap. 9** — *Inference Performance Metrics* | 412–418 | 1 | Obrigatória | Métricas de inferência (latência, throughput, TTFT) para leitura dos painéis do LiteLLM e Langfuse. |
-| [ ] | **Cap. 10** — *AI Engineering Architecture (Steps 1–5)* | 449–464 | 1, 3 e 4 | Obrigatória | Visão unificada de contexto, guardrails, gateway/router, cache semântico (`semantic_cache.py`) e padrões de agente. |
+| [x] | **Cap. 9** — *Inference Performance Metrics* | 412–418 | 1 | Obrigatória | Métricas de inferência (latência, throughput, TTFT) para leitura dos painéis do LiteLLM e Langfuse. |
+| [x] | **Cap. 10** — *AI Engineering Architecture (Steps 3 e 4: Router/Gateway e Cache)* | 456–462 | 1 e 3 | Obrigatória | Gateway/roteamento de modelos (`litellm_config.yaml`) e cache semântico (`semantic_cache.py`). |
+| [ ] | **Cap. 10** — *AI Engineering Architecture (Steps 1, 2 e 5: Contexto, Guardrails e Padrões de Agente)* | 449–455; 463–464 | 3 e 4 | Obrigatória | Visão unificada de contexto, guardrails e padrões de agente. |
 | [ ] | **Cap. 10** — *Monitoring and Observability* | 465–471 | 2 | Obrigatória | Sinais e traces a acompanhar no Langfuse v3 além de códigos HTTP. |
 
 ## Seções Enxutas (Delegadas ao *Evals for AI Engineers*)
@@ -34,7 +35,7 @@
 | :--- | :---: | :---: | :--- |
 | **Cap. 3** — *Exact Evaluation (Functional Correctness, Similarity Measurements)* | 125–133 | Consulta rápida | Cap. 5 (*Implementing Automated Evaluators*) cobre asserts determinísticos em código com foco prático. |
 | **Cap. 3** — *AI as a Judge (Why, How, Limitations, What Models)* | 136–147 | Complementar (rápida) | Cap. 5 cuida da implementação/calibração; ler aqui apenas *Limitations* (141–144) e *What Models Can Act as Judges?* (145–147) como checklist de vieses. |
-| **Cap. 4** — *Evaluation Criteria (Domain, Generation, Instruction-Following)* | 160–176 | Consulta rápida | Cap. 3 (*Error Analysis*) substitui critérios genéricos por falhas reais dos traces (manter *Cost and Latency*, 177–178, obrigatória). |
+| **Cap. 4** — *Evaluation Criteria (Domain, Generation, Instruction-Following)* (lido) | 160–176 | Consulta rápida | Cap. 3 (*Error Analysis*) substitui critérios genéricos por falhas reais dos traces (manter *Cost and Latency*, 177–178, obrigatória). |
 | **Cap. 4** — *Design Your Evaluation Pipeline (Steps 1–3)* | 200–208 | Opcional (diagonal) | Caps. 3, 5, 7, 8, 9, 11 e 12 cobrem o ciclo de evals por componente com maior profundidade. |
 | **Cap. 6** — *Agent Failure Modes and Evaluation* | 298–299 | Leitura rápida (panorama) | Cap. 8 (*Evaluating Tool Use and Complex Agents*) aprofunda o teste de ferramentas e agentes complexos. |
 | **Cap. 3** — *Challenges of Evaluating Foundation Models* e *Comparative Evaluation* | 114–117; 148–155 | Opcional | Abrir apenas se precisar comparar modelos lado a lado (`grimnir` vs. API externa) além do fluxo dos Caps. 2 e 5. |
@@ -50,7 +51,8 @@
 | [ ] | **Cap. 5** — *Zero/Few-Shot* | 213–214 | 2 | Seletiva | Referência rápida ao estruturar templates no Langfuse. |
 | [ ] | **Cap. 7** — *Finetuning and RAG* e *Memory Math / Quantization* | 316–318; 322–331 | 1 e 3 | Seletiva | Decidir RAG vs. finetuning e dimensionar modelos quantizados nos 16 GB de VRAM do `grimnir`. |
 | [ ] | **Cap. 8** — *Quality/Coverage/Quantity* e *Data Processing* | 368–376; 396–401 | 3 e 5 | Seletiva | Montagem de `evals/datasets/` e pré-processamento em `src/ingestion/index_docs.py`. |
-| [ ] | **Cap. 9** — *Inference Overview / Service Optimization* | 406–411; 440–447 | 1 | Seletiva | Contexto operacional sobre servidores de inferência e otimização de serviço. |
+| [x] | **Cap. 9** — *AI Accelerators* (em *Inference Overview*) | 406–411 (trecho) | 1 | Seletiva | Hardware de inferência (GPU, VRAM e largura de banda) para dimensionamento do `grimnir`. |
+| [ ] | **Cap. 9** — *Inference Overview (restante) / Service Optimization* | 406–411; 440–447 | 1 | Seletiva | Contexto operacional sobre servidores de inferência e otimização de serviço. |
 | [ ] | **Cap. 10** — *Orchestration* e *User Feedback* | 472–473; 474–491 | 2 e 4 | Seletiva | Coleta de feedback explícito/implícito e coordenação de componentes. |
 
 ## Fora do Escopo (Pular Neste Laboratório)
