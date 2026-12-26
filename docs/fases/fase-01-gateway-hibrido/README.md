@@ -1,6 +1,6 @@
 # Fase 1 — Gateway Híbrido (`mimir` + `grimnir`)
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: Nenhuma | Próxima fase: Em breve
+[Voltar ao índice principal](../../../README.md) | Fase anterior: Nenhuma | Próxima fase: [Fase 2 — Observabilidade e Gestão de Prompts](../fase-02-observabilidade-prompts/README.md)
 
 ## Resumo
 

@@ -1,4 +1,4 @@
-.PHONY: init-db up-core up down logs ps stats check-gateway check-grimnir
+.PHONY: init-db apply-ttl up-core up down logs ps stats check-gateway check-grimnir
 
 DATAOPS_DIR ?= ../dataops
 MLOPS_DIR ?= ../mlops
@@ -7,6 +7,9 @@ LITELLM_PORT ?= 4000
 
 init-db:
 	./infra/postgres/init.sh
+
+apply-ttl:
+	./infra/clickhouse/apply_ttl.sh
 
 up-core:
 	cd $(DATAOPS_DIR) && docker compose up -d postgres silo silo-init

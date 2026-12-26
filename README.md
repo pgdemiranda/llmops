@@ -69,7 +69,7 @@ Legenda: setas contínuas representam o fluxo ativo desde a Fase 1; setas tracej
 | :--- | :--- |
 | Infraestrutura compartilhada (`dataops` / `mlops`) | PostgreSQL 17 (`litellm` / `langfuse`), Pigsty Silo (bucket `llmops`), Redis 7.4 (DB `1`) |
 | Gateway LLM híbrido | LiteLLM Proxy (chaves virtuais, budgets, roteamento `grimnir` -> fallback externo) |
-| Observabilidade e gestão de prompts | Langfuse v3 (`langfuse-web`, `langfuse-worker`, ClickHouse enxuto) |
+| Observabilidade e gestão de prompts | Langfuse v4 (`langfuse-web`, `langfuse-worker`, ClickHouse 25.12 enxuto — `events_full`) |
 | Inferência local sob demanda | Ollama no `grimnir` via Tailscale |
 | Busca híbrida e cache semântico (Fase 3) | Qdrant (denso + esparso BM25) |
 | Aplicação e agente (Fase 4) | Python + FastAPI + Pydantic + DuckDB read-only (Iceberg do `dataops`) |
@@ -89,8 +89,8 @@ Ver [guia consolidado sem sobreposição entre os 4 livros](docs/leituras/README
 
 | Fase | Status | Resumo |
 | :--- | :--- | :--- |
-| [Fase 1 — Gateway Híbrido (`mimir` + `grimnir`)](docs/fases/fase-01-gateway-hibrido/README.md) | Concluída | LiteLLM Proxy + base do Langfuse v3 (`web`, `worker`, ClickHouse enxuto), bancos `litellm`/`langfuse`, bucket `llmops`, chaves virtuais, budget e fallback `grimnir` -> API externa. |
-| Fase 2 — Observabilidade e Gestão de Prompts | Planejada | Validação de traces ponta a ponta (LiteLLM -> Langfuse via OTLP), versionamento de prompts no Langfuse e retenção/TTL no ClickHouse. |
+| [Fase 1 — Gateway Híbrido (`mimir` + `grimnir`)](docs/fases/fase-01-gateway-hibrido/README.md) | Concluída | LiteLLM Proxy + base do Langfuse v4 (`web`, `worker`, ClickHouse 25.12 enxuto), bancos `litellm`/`langfuse`, bucket `llmops`, chaves virtuais, budget e fallback `grimnir` -> API externa. |
+| [Fase 2 — Observabilidade e Gestão de Prompts](docs/fases/fase-02-observabilidade-prompts/README.md) | Concluída | Migração para Langfuse v4 (`4.105.0`) + ClickHouse `25.12.11.4` (`events_full`/`events_core`), traces OTLP com Input/Output, prompts versionados com labels (`production`/`staging`) via `uv` e retenção dupla de 14 dias (ClickHouse TTL + Silo ILM). |
 | Fase 3 — RAG Híbrido e Cache Semântico | Planejada | Serviço Qdrant no Compose, ingestão híbrida (denso + BM25 + metadados) e cache semântico com medição de hit rate e economia de tokens. |
 | Fase 4 — Agente com Tool Calling e Guardrails | Planejada | Agente e API FastAPI com Pydantic, retries, limite de passos, consulta no Qdrant e leitura DuckDB read-only no Iceberg do `dataops`. |
 | Fase 5 — Evals Contínuos e Red-Teaming | Planejada | Golden datasets a partir dos traces, suíte Promptfoo (asserts determinísticos + LLM-as-a-judge), red-teaming e agendamento opcional. |
@@ -106,6 +106,7 @@ make init-db
 ### 2. Subir e validar a stack do `llmops`
 ```bash
 make up
+make apply-ttl
 make ps
 make stats
 make check-gateway
@@ -138,8 +139,11 @@ llmops/
 │   └── clickhouse/
 │       └── low_footprint.xml
 ├── infra/
+│   ├── clickhouse/apply_ttl.sh
 │   ├── postgres/init.sh
 │   └── silo/init.sh
+├── scripts/
+│   └── fase2_prompts.py
 └── docs/
     ├── leituras/
     └── fases/
