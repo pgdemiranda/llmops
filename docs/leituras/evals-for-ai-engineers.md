@@ -16,12 +16,12 @@
 
 | Lido | Parte / Capítulo | Fase | Prioridade | Aplicação prática no `llmops` |
 | :---: | :--- | :---: | :---: | :--- |
-| [ ] | **Part II — Cap. 3:** *Error Analysis* | 2 e 5 | Obrigatória (máxima) | Centro metodológico: inspecionar traces reais no Langfuse v3 e categorizar modos de falha antes de escrever métricas genéricas ou ajustar prompts às cegas. |
+| [x] | **Part II — Cap. 3:** *Error Analysis* (pp. 52–68 — [notas](notas-evals-caps-3-11.md)) | 2 e 5 | Obrigatória (máxima) | Centro metodológico: inspecionar traces reais no Langfuse v3/v4 e categorizar modos de falha antes de escrever métricas genéricas ou ajustar prompts às cegas. |
 | [ ] | **Part III — Cap. 5:** *Implementing Automated Evaluators* | 5 | Obrigatória (máxima) | Base direta para `evals/promptfooconfig.yaml`, combinando asserts determinísticos em código com avaliadores LLM-as-a-judge calibrados. |
 | [ ] | **Part III — Cap. 7:** *Evaluating Retrieval-Augmented Generation* | 3 e 5 | Obrigatória (máxima) | Conecta `src/ingestion/index_docs.py` (Qdrant híbrido denso + BM25) à suíte de avaliação, separando falha de recuperação de falha de geração. |
 | [ ] | **Part III — Cap. 8:** *Evaluating Tool Use and Complex Agents* | 4 e 5 | Obrigatória (máxima) | Orienta testes sobre `src/app/agent.py`: escolha de ferramenta, argumentos Pydantic, query DuckDB read-only válida no Iceberg e limite de passos. |
 | [ ] | **Part IV — Cap. 9:** *Continuous Integration and Deployment for LLM Agents* | 5 | Obrigatória | Fluxo automatizado do Promptfoo via `Makefile` / `systemd timer` (e futuro CI/CD) como gate de regressão antes de trocar prompt no Langfuse ou modelo no LiteLLM. |
-| [ ] | **Part IV — Cap. 11:** *Data Analysis for Traces* | 2 e 5 | Obrigatória | Consultar e segmentar traces no ClickHouse do Langfuse (latência, custo, taxa de erro por tipo de consulta) para abastecer `evals/datasets/`. |
+| [x] | **Part IV — Cap. 11:** *Data Analysis for Traces* (pp. 198–204 — [notas](notas-evals-caps-3-11.md)) | 2 e 5 | Obrigatória | Consultar e segmentar traces no ClickHouse do Langfuse (latência, custo, taxa de erro por tipo de consulta) para abastecer `evals/datasets/`. |
 | [ ] | **Part IV — Cap. 12:** *Improving LLM Agents* | 4 e 5 | Obrigatória | Fecha o ciclo Analyze -> Measure -> Improve: priorizar onde atuar após os resultados do Promptfoo (prompt, chunking/filtros do Qdrant, tools ou roteamento LiteLLM). |
 
 ## Leitura Opcional (Seletiva e Conceitual)

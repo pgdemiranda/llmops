@@ -18,8 +18,8 @@
 
 | Lido | Seção | Páginas | Fase | Prioridade | Aplicação prática no `llmops` |
 | :---: | :--- | :---: | :---: | :---: | :--- |
-| [ ] | **12.4** — *Observability for LLM applications (Set up Langfuse via Docker, Integrating Langfuse, Enhanced observability, Beyond traditional metrics)* | 399–408 | 1 e 2 | Obrigatória | Único livro do conjunto com integração passo a passo do Langfuse (conferir variáveis de ambiente e SDK na doc oficial do Langfuse v3, pois o Docker diverge da v2). |
-| [ ] | **13.1** — *Prompt engineering: Code for the generative AI era (Langfuse prompt management for DakkaBot e for production)* | 413–420 (410–412 na diagonal) | 2 | Obrigatória | Guia prático de externalização e versionamento de prompts no registry do Langfuse (abertura pp. 410–412 sobrepõe parcialmente *AI Engineering* Cap. 5, pp. 233–234). |
+| [x] | **12.4** — *Observability for LLM applications (Set up Langfuse via Docker, Integrating Langfuse, Enhanced observability, Beyond traditional metrics)* ([notas](notas-mlpe-12-4-13-1.md)) | 399–408 | 1 e 2 | Obrigatória | Único livro do conjunto com integração passo a passo do Langfuse (conferir variáveis de ambiente e SDK na doc oficial do Langfuse v3/v4, pois o Docker diverge da v2). |
+| [x] | **13.1** — *Prompt engineering: Code for the generative AI era (Langfuse prompt management for DakkaBot e for production)* ([notas](notas-mlpe-12-4-13-1.md)) | 413–420 (410–412 na diagonal) | 2 | Obrigatória | Guia prático de externalização e versionamento de prompts no registry do Langfuse (abertura pp. 410–412 sobrepõe parcialmente *AI Engineering* Cap. 5, pp. 233–234). |
 | [ ] | **13.4** — *Cost optimization strategies (economics, model selection, caching, prompt optimization, cost monitoring)* | 442–451 | 1 e 3 | Obrigatória | Complementa *AI Engineering* Cap. 4 (177–190) e Cap. 10 (456–462) com foco operacional para LiteLLM Proxy (budgets, roteamento `grimnir` vs. fallback) e cache semântico no Qdrant (`semantic_cache.py`). |
 
 ## Seções Enxutas / Rebaixadas (Para Evitar Sobreposição)
