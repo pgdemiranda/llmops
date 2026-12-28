@@ -97,6 +97,10 @@ Ver [guia consolidado sem sobreposição entre os 4 livros](docs/leituras/README
 | [Fase 4 — Agente com Tool Calling e Guardrails](docs/fases/fase-04-agente-guardrails/README.md) | Concluída | Agente (`agent.py`) + API FastAPI (`api.py`) com Pydantic v2, guardrails determinísticos (input + SQL read-only), `search_docs` no Qdrant, leitura DuckDB sobre Iceberg do `dataops` e recuperação observável de tool calls malformadas. |
 | [Fase 5 — Evals Contínuos e Red-Teaming](docs/fases/fase-05-evals-redteam/README.md) | Concluída | Golden dataset extraído dos traces do ClickHouse, suíte Promptfoo `0.128.0` (`make eval` `6/6`, `make redteam` `7/8 -> 8/8` pós-hardening de extração de system prompt) e templates opcionais de `systemd timer`. |
 
+## Documentação Complementar
+
+- [Implementação em Cloud](docs/arquitetura-cloud.md) — mapa de equivalência por camada e estratégias arquiteturais (stack portátil e workflow nativo) para AWS, GCP e Azure.
+
 ## Operação do Laboratório
 
 ### 1. Subir núcleo compartilhado e provisionar bancos
@@ -167,6 +171,7 @@ llmops/
 │   ├── redteam.yaml
 │   └── datasets/golden_agent.yaml
 └── docs/
+    ├── arquitetura-cloud.md
     ├── leituras/
     └── fases/
 ```
