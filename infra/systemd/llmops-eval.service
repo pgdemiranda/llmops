@@ -1,0 +1,11 @@
+[Unit]
+Description=LLMOps Continuous Evals and Red-Teaming (Promptfoo)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/pessoal/llmops
+ExecStart=/usr/bin/make eval
+ExecStart=/usr/bin/make redteam
+StandardOutput=journal
+StandardError=journal

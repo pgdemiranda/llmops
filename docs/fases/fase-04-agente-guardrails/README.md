@@ -1,6 +1,6 @@
 # Fase 4 — Agente com Tool Calling e Guardrails
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 3 — RAG Híbrido e Cache Semântico](../fase-03-rag-cache-semantico/README.md) | Próxima fase: Em breve
+[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 3 — RAG Híbrido e Cache Semântico](../fase-03-rag-cache-semantico/README.md) | Próxima fase: [Fase 5 — Evals Contínuos e Red-Teaming](../fase-05-evals-redteam/README.md)
 
 ## Resumo
 

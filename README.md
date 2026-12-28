@@ -20,7 +20,7 @@ flowchart TB
             ch[("ClickHouse (low_footprint) - traces OLAP")]
             qdrant[("Qdrant (:6333) - RAG hibrido e cache semantico")]
             agent["Agente FastAPI (:8088) + Guardrails + Pydantic"]
-            evals["Promptfoo - evals e red-team (Fase 5)"]
+            evals["Promptfoo (CLI) - evals e red-team (0 MiB em repouso)"]
         end
 
         subgraph lakehouse_net["Rede externa lakehouse-net (dataops / mlops)"]
@@ -58,11 +58,12 @@ flowchart TB
     lf_worker -->|"persiste traces"| ch
     lf_web -->|"consultas"| ch
 
-    evals -.->|"golden datasets (traces)"| lf_web
-    evals -.->|"testes e red-team"| litellm
+    evals -->|"extrai golden datasets (ClickHouse)"| ch
+    evals -->|"executa agente (agent_provider)"| agent
+    evals -->|"LLM-as-a-judge (llm-rubric)"| litellm
 ```
 
-Legenda: setas contínuas representam o fluxo ativo (Fases 1 a 4); setas tracejadas representam a extensão planejada da Fase 5.
+Legenda: fluxo completo ativo das Fases 1 a 5 (execução sob demanda para FastAPI e Promptfoo).
 
 ## Stack
 
@@ -74,7 +75,7 @@ Legenda: setas contínuas representam o fluxo ativo (Fases 1 a 4); setas traceja
 | Inferência local sob demanda | Ollama no `grimnir` via Tailscale (`qwen2.5:14b` + `bge-m3`) |
 | Busca híbrida e cache semântico | Qdrant `v1.21.0` (denso `bge-m3` + esparso `Qdrant/bm25` + RRF) |
 | Aplicação e agente | Python + FastAPI + Pydantic v2 + DuckDB `2.0.1` read-only (Iceberg do `dataops`) |
-| Evals e red-teaming (Fase 5) | Promptfoo (CLI sob demanda / `systemd timer`, zero RAM residente) |
+| Evals e red-teaming | Promptfoo `0.128.0` (Node 24 via `nvm`, CLI sob demanda / `systemd --user` timer opcional, zero RAM residente) |
 | Ambiente Python e automação | `uv` (Python 3.12) e `Makefile` |
 
 ## Livros Âncoras
@@ -94,7 +95,7 @@ Ver [guia consolidado sem sobreposição entre os 4 livros](docs/leituras/README
 | [Fase 2 — Observabilidade e Gestão de Prompts](docs/fases/fase-02-observabilidade-prompts/README.md) | Concluída | Migração para Langfuse v4 (`4.105.0`) + ClickHouse `25.12.11.4` (`events_full`/`events_core`), traces OTLP com Input/Output, prompts versionados com labels (`production`/`staging`) via `uv` e retenção dupla de 14 dias (ClickHouse TTL + Silo ILM). |
 | [Fase 3 — RAG Híbrido e Cache Semântico](docs/fases/fase-03-rag-cache-semantico/README.md) | Concluída | Qdrant `v1.21.0`, ingestão híbrida (`bge-m3` + `Qdrant/bm25` + RRF + metadados) em `index_docs.py` e cache semântico calibrado em `semantic_cache.py` (`46,3 ms` no hit, `29,1%` economia de tokens). |
 | [Fase 4 — Agente com Tool Calling e Guardrails](docs/fases/fase-04-agente-guardrails/README.md) | Concluída | Agente (`agent.py`) + API FastAPI (`api.py`) com Pydantic v2, guardrails determinísticos (input + SQL read-only), `search_docs` no Qdrant, leitura DuckDB sobre Iceberg do `dataops` e recuperação observável de tool calls malformadas. |
-| Fase 5 — Evals Contínuos e Red-Teaming | Planejada | Golden datasets a partir dos traces, suíte Promptfoo (asserts determinísticos + LLM-as-a-judge), red-teaming e agendamento opcional. |
+| [Fase 5 — Evals Contínuos e Red-Teaming](docs/fases/fase-05-evals-redteam/README.md) | Concluída | Golden dataset extraído dos traces do ClickHouse, suíte Promptfoo `0.128.0` (`make eval` `6/6`, `make redteam` `7/8 -> 8/8` pós-hardening de extração de system prompt) e templates opcionais de `systemd timer`. |
 
 ## Operação do Laboratório
 
@@ -115,6 +116,8 @@ make check-grimnir
 make ingest
 make chat Q="Qual foi a receita por customer_tier na gold daily_revenue?"
 make api
+make eval
+make redteam
 ```
 
 ### 3. Encerrar preservando dados
@@ -145,14 +148,24 @@ llmops/
 ├── infra/
 │   ├── clickhouse/apply_ttl.sh
 │   ├── postgres/init.sh
-│   └── silo/init.sh
+│   ├── silo/init.sh
+│   └── systemd/
+│       ├── llmops-eval.service
+│       └── llmops-eval.timer
 ├── scripts/
-│   └── fase2_prompts.py
+│   ├── fase2_prompts.py
+│   ├── fase5_export_dataset.py
+│   └── fase5_summary.py
 ├── src/
 │   ├── ingestion/index_docs.py
 │   ├── cache/semantic_cache.py
 │   ├── app/agent.py
 │   └── server/api.py
+├── evals/
+│   ├── agent_provider.py
+│   ├── promptfooconfig.yaml
+│   ├── redteam.yaml
+│   └── datasets/golden_agent.yaml
 └── docs/
     ├── leituras/
     └── fases/
