@@ -1,6 +1,6 @@
 # Fase 2 — Observabilidade e Gestão de Prompts
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 1 — Gateway Híbrido](../fase-01-gateway-hibrido/README.md) | Próxima fase: Em breve
+[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 1 — Gateway Híbrido](../fase-01-gateway-hibrido/README.md) | Próxima fase: [Fase 3 — RAG Híbrido e Cache Semântico](../fase-03-rag-cache-semantico/README.md)
 
 ## Resumo
 

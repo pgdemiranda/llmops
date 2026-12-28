@@ -1,4 +1,4 @@
-.PHONY: init-db apply-ttl up-core up down logs ps stats check-gateway check-grimnir
+.PHONY: init-db apply-ttl up-core up down logs ps stats check-gateway check-grimnir ingest
 
 DATAOPS_DIR ?= ../dataops
 MLOPS_DIR ?= ../mlops
@@ -36,3 +36,6 @@ check-gateway:
 
 check-grimnir:
 	@bash -lc 'set -a && . ./.env && set +a && curl -sf --max-time 5 "http://$${GRIMNIR_TAILSCALE_IP}:11434/api/tags" && echo ""'
+
+ingest:
+	uv run python -m src.ingestion.index_docs ingest

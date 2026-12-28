@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "Laboratorio pratico de LLMOps e AI Engineering em mimir + grimnir"
 requires-python = ">=3.12"
 dependencies = [
+    "fastembed>=0.10.0",
     "httpx>=0.28.1",
     "langfuse>=4.7.0",
     "openai>=1.70.0",
     "python-dotenv>=1.1.0",
+    "qdrant-client>=1.21.0",
 ]

@@ -20,6 +20,13 @@ model_list:
       api_key: os.environ/EXTERNAL_LLM_API_KEY
       timeout: 30
 
+  # Embeddings densos locais no grimnir via Ollama (Tailscale) para RAG hibrido e cache semantico
+  - model_name: embed-primary
+    litellm_params:
+      model: ollama/bge-m3
+      api_base: os.environ/GRIMNIR_OLLAMA_BASE_URL
+      timeout: 45
+
 router_settings:
   routing_strategy: simple-shuffle
   timeout: 45
