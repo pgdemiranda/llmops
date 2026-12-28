@@ -19,7 +19,7 @@ flowchart TB
             lf_worker["Langfuse Worker (:3030) - ingestao assincrona"]
             ch[("ClickHouse (low_footprint) - traces OLAP")]
             qdrant[("Qdrant (:6333) - RAG hibrido e cache semantico")]
-            agent["Agente FastAPI + Guardrails (Fase 4)"]
+            agent["Agente FastAPI (:8088) + Guardrails + Pydantic"]
             evals["Promptfoo - evals e red-team (Fase 5)"]
         end
 
@@ -27,7 +27,7 @@ flowchart TB
             pg[("PostgreSQL 17 - bancos litellm e langfuse")]
             silo[("Pigsty Silo S3 - bucket llmops")]
             redis[("Redis 7.4 - DB 1 BullMQ")]
-            iceberg[("Iceberg / DuckDB read-only (dataops)")]
+            iceberg[("Iceberg / Lakekeeper + DuckDB read-only (dataops)")]
         end
     end
 
@@ -39,11 +39,11 @@ flowchart TB
 
     client -->|"OpenAI API + Virtual Key"| litellm
     client -->|"RAG hibrido + cache"| qdrant
-    client -.->|"HTTP (Fase 4)"| agent
-    agent -.->|"busca / cache"| qdrant
-    agent -.->|"SELECT read-only"| iceberg
-    agent -.->|"prompts"| lf_web
-    agent -.->|"chat / tools"| litellm
+    client -->|"HTTP / CLI (POST /chat)"| agent
+    agent -->|"search_docs"| qdrant
+    agent -->|"SELECT read-only"| iceberg
+    agent -->|"traces agent/tool/guardrail"| lf_web
+    agent -->|"tool calling"| litellm
 
     litellm -->|"chat-primary + embed-primary (Tailscale)"| ollama
     litellm -->|"fallback automatico"| openrouter
@@ -62,18 +62,18 @@ flowchart TB
     evals -.->|"testes e red-team"| litellm
 ```
 
-Legenda: setas contínuas representam o fluxo ativo (Fases 1 a 3); setas tracejadas representam as extensões planejadas das Fases 4 e 5.
+Legenda: setas contínuas representam o fluxo ativo (Fases 1 a 4); setas tracejadas representam a extensão planejada da Fase 5.
 
 ## Stack
 
 | Camada | Ferramenta |
 | :--- | :--- |
-| Infraestrutura compartilhada (`dataops` / `mlops`) | PostgreSQL 17 (`litellm` / `langfuse`), Pigsty Silo (bucket `llmops`), Redis 7.4 (DB `1`) |
+| Infraestrutura compartilhada (`dataops` / `mlops`) | PostgreSQL 17 (`litellm` / `langfuse`), Pigsty Silo (bucket `llmops`), Lakekeeper (`lakehouse`), Redis 7.4 (DB `1`) |
 | Gateway LLM híbrido | LiteLLM Proxy (chaves virtuais, budgets, roteamento `grimnir` -> fallback externo) |
 | Observabilidade e gestão de prompts | Langfuse v4 (`langfuse-web`, `langfuse-worker`, ClickHouse 25.12 enxuto — `events_full`) |
 | Inferência local sob demanda | Ollama no `grimnir` via Tailscale (`qwen2.5:14b` + `bge-m3`) |
 | Busca híbrida e cache semântico | Qdrant `v1.21.0` (denso `bge-m3` + esparso `Qdrant/bm25` + RRF) |
-| Aplicação e agente (Fase 4) | Python + FastAPI + Pydantic + DuckDB read-only (Iceberg do `dataops`) |
+| Aplicação e agente | Python + FastAPI + Pydantic v2 + DuckDB `2.0.1` read-only (Iceberg do `dataops`) |
 | Evals e red-teaming (Fase 5) | Promptfoo (CLI sob demanda / `systemd timer`, zero RAM residente) |
 | Ambiente Python e automação | `uv` (Python 3.12) e `Makefile` |
 
@@ -93,7 +93,7 @@ Ver [guia consolidado sem sobreposição entre os 4 livros](docs/leituras/README
 | [Fase 1 — Gateway Híbrido (`mimir` + `grimnir`)](docs/fases/fase-01-gateway-hibrido/README.md) | Concluída | LiteLLM Proxy + base do Langfuse v4 (`web`, `worker`, ClickHouse 25.12 enxuto), bancos `litellm`/`langfuse`, bucket `llmops`, chaves virtuais, budget e fallback `grimnir` -> API externa. |
 | [Fase 2 — Observabilidade e Gestão de Prompts](docs/fases/fase-02-observabilidade-prompts/README.md) | Concluída | Migração para Langfuse v4 (`4.105.0`) + ClickHouse `25.12.11.4` (`events_full`/`events_core`), traces OTLP com Input/Output, prompts versionados com labels (`production`/`staging`) via `uv` e retenção dupla de 14 dias (ClickHouse TTL + Silo ILM). |
 | [Fase 3 — RAG Híbrido e Cache Semântico](docs/fases/fase-03-rag-cache-semantico/README.md) | Concluída | Qdrant `v1.21.0`, ingestão híbrida (`bge-m3` + `Qdrant/bm25` + RRF + metadados) em `index_docs.py` e cache semântico calibrado em `semantic_cache.py` (`46,3 ms` no hit, `29,1%` economia de tokens). |
-| Fase 4 — Agente com Tool Calling e Guardrails | Planejada | Agente e API FastAPI com Pydantic, retries, limite de passos, consulta no Qdrant e leitura DuckDB read-only no Iceberg do `dataops`. |
+| [Fase 4 — Agente com Tool Calling e Guardrails](docs/fases/fase-04-agente-guardrails/README.md) | Concluída | Agente (`agent.py`) + API FastAPI (`api.py`) com Pydantic v2, guardrails determinísticos (input + SQL read-only), `search_docs` no Qdrant, leitura DuckDB sobre Iceberg do `dataops` e recuperação observável de tool calls malformadas. |
 | Fase 5 — Evals Contínuos e Red-Teaming | Planejada | Golden datasets a partir dos traces, suíte Promptfoo (asserts determinísticos + LLM-as-a-judge), red-teaming e agendamento opcional. |
 
 ## Operação do Laboratório
@@ -113,6 +113,8 @@ make stats
 make check-gateway
 make check-grimnir
 make ingest
+make chat Q="Qual foi a receita por customer_tier na gold daily_revenue?"
+make api
 ```
 
 ### 3. Encerrar preservando dados
@@ -148,7 +150,9 @@ llmops/
 │   └── fase2_prompts.py
 ├── src/
 │   ├── ingestion/index_docs.py
-│   └── cache/semantic_cache.py
+│   ├── cache/semantic_cache.py
+│   ├── app/agent.py
+│   └── server/api.py
 └── docs/
     ├── leituras/
     └── fases/

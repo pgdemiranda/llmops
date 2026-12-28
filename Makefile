@@ -1,9 +1,10 @@
-.PHONY: init-db apply-ttl up-core up down logs ps stats check-gateway check-grimnir ingest
+.PHONY: init-db apply-ttl up-core up down logs ps stats check-gateway check-grimnir ingest chat api
 
 DATAOPS_DIR ?= ../dataops
 MLOPS_DIR ?= ../mlops
 BIND_ADDR ?= 127.0.0.1
 LITELLM_PORT ?= 4000
+API_PORT ?= 8088
 
 init-db:
 	./infra/postgres/init.sh
@@ -12,7 +13,7 @@ apply-ttl:
 	./infra/clickhouse/apply_ttl.sh
 
 up-core:
-	cd $(DATAOPS_DIR) && docker compose up -d postgres silo silo-init
+	cd $(DATAOPS_DIR) && docker compose up -d postgres silo silo-init lakekeeper
 	cd $(MLOPS_DIR) && docker compose up -d redis
 	docker exec mlops-redis redis-cli CONFIG SET maxmemory-policy noeviction >/dev/null
 
@@ -39,3 +40,10 @@ check-grimnir:
 
 ingest:
 	uv run python -m src.ingestion.index_docs ingest
+
+chat:
+	@test -n "$(Q)" || (echo 'Uso: make chat Q="sua pergunta"' >&2 && exit 1)
+	uv run python -m src.app.agent "$(Q)"
+
+api:
+	uv run uvicorn src.server.api:app --host $(BIND_ADDR) --port $(API_PORT)

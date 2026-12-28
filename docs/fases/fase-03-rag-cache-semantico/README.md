@@ -1,6 +1,6 @@
 # Fase 3 — RAG Híbrido e Cache Semântico (Qdrant)
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 2 — Observabilidade e Gestão de Prompts](../fase-02-observabilidade-prompts/README.md) | Próxima fase: Em breve
+[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 2 — Observabilidade e Gestão de Prompts](../fase-02-observabilidade-prompts/README.md) | Próxima fase: [Fase 4 — Agente com Tool Calling e Guardrails](../fase-04-agente-guardrails/README.md)
 
 ## Resumo
 
