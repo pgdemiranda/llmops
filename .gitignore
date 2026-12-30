@@ -9,3 +9,10 @@ evals/output/
 data/
 *.db
 *.log
+
+# Secrets & editor swap files
+.env.*
+!.env.example
+*.swp
+.*.swp
+*.swo
